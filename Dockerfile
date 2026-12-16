@@ -1,16 +1,16 @@
-# Étape 1 : dépendances de production uniquement
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-# Étape 2 : image finale
 FROM node:22-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
+# npm, npx et yarn ne servent pas a l'execution : on les retire (surface d'attaque, CVE cross-spawn)
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /opt/yarn-*
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s \
