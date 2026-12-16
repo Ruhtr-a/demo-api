@@ -25,25 +25,34 @@ pipeline {
       }
     }
 
-    stage('Install & Lint') {
+    stage('Install') {
       agent { docker { image 'node:22-alpine'; args '-e HOME=/tmp'; reuseNode true } }
       steps {
         sh 'npm ci'
-        sh 'npm run lint'
       }
     }
 
-    stage('Tests') {
-      agent { docker { image 'node:22-alpine'; args '-e HOME=/tmp'; reuseNode true } }
-      environment {
-        JEST_JUNIT_OUTPUT_DIR  = 'reports'
-        JEST_JUNIT_OUTPUT_NAME = 'junit.xml'
-      }
-      steps {
-        sh 'npm test -- --reporters=default --reporters=jest-junit'
-      }
-      post {
-        always { junit 'reports/junit.xml' }
+    stage('Lint et Tests en parallèle') {
+      parallel {
+        stage('Lint') {
+          agent { docker { image 'node:22-alpine'; args '-e HOME=/tmp'; reuseNode true } }
+          steps {
+            sh 'npm run lint'
+          }
+        }
+        stage('Tests') {
+          agent { docker { image 'node:22-alpine'; args '-e HOME=/tmp'; reuseNode true } }
+          environment {
+            JEST_JUNIT_OUTPUT_DIR  = 'reports'
+            JEST_JUNIT_OUTPUT_NAME = 'junit.xml'
+          }
+          steps {
+            sh 'npm test -- --reporters=default --reporters=jest-junit'
+          }
+          post {
+            always { junit 'reports/junit.xml' }
+          }
+        }
       }
     }
 
